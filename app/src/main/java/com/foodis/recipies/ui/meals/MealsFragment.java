@@ -1,0 +1,106 @@
+package com.foodis.recipies.ui.meals;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
+
+import com.foodis.recipies.R;
+import com.foodis.recipies.data.model.MealDto;
+import com.foodis.recipies.databinding.FragmentMealsBinding;
+import com.foodis.recipies.ui.MainActivity;
+import com.foodis.recipies.utils.Constants;
+import com.foodis.recipies.utils.SettingsUtils;
+import com.foodis.recipies.utils.StateRenderer;
+import com.foodis.recipies.utils.UiState;
+
+import java.util.List;
+
+public class MealsFragment extends Fragment {
+
+    private FragmentMealsBinding binding;
+    private MealsViewModel viewModel;
+    private MealAdapter adapter;
+    private StateRenderer stateRenderer;
+
+    public static MealsFragment newInstance(MealsViewModel.Mode mode, String argument, String title) {
+        MealsFragment fragment = new MealsFragment();
+        Bundle args = new Bundle();
+        args.putString("mode", mode.name());
+        args.putString(Constants.ARG_CATEGORY, argument);
+        args.putString(Constants.ARG_TITLE, title);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentMealsBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        Bundle args = requireArguments();
+        MealsViewModel.Mode mode = MealsViewModel.Mode.valueOf(args.getString("mode"));
+        String argument = args.getString(Constants.ARG_CATEGORY);
+        String title = args.getString(Constants.ARG_TITLE);
+
+        binding.toolbar.setTitle(title);
+        binding.toolbar.setNavigationOnClickListener(v ->
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
+
+        viewModel = new ViewModelProvider(this).get(MealsViewModel.class);
+        stateRenderer = new StateRenderer(binding.stateView, binding.recyclerMeals);
+
+        adapter = new MealAdapter(meal ->
+                ((MainActivity) requireActivity()).openDetail(meal.getIdMeal()));
+        binding.recyclerMeals.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        binding.recyclerMeals.setHasFixedSize(true);
+        binding.recyclerMeals.setAdapter(adapter);
+
+        stateRenderer.setRetryListener(v -> viewModel.load());
+        stateRenderer.setSettingsListener(v -> SettingsUtils.openWifiSettings(requireContext()));
+
+        viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.start(mode, argument);
+    }
+
+    private void render(UiState<List<MealDto>> state) {
+        switch (state.getStatus()) {
+            case LOADING:
+                stateRenderer.showLoading();
+                break;
+            case SUCCESS:
+                adapter.submitList(state.getData());
+                stateRenderer.showContent();
+                break;
+            case EMPTY:
+                stateRenderer.showEmpty(getString(R.string.empty_results));
+                break;
+            case OFFLINE:
+                stateRenderer.showOffline(getString(R.string.offline_body));
+                break;
+            case ERROR:
+                stateRenderer.showError(getString(R.string.error_generic));
+                break;
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding.recyclerMeals.setAdapter(null);
+        binding = null;
+    }
+}

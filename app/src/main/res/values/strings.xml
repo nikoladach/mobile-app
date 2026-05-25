@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">Foodis Recipies</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_browse">Browse</string>
+    <string name="nav_favourites">Favourites</string>
+
+    <!-- Browse -->
+    <string name="browse_title">Browse</string>
+    <string name="search_hint">Search meals by name</string>
+    <string name="action_search">Search</string>
+    <string name="categories_header">Categories</string>
+
+    <!-- Detail -->
+    <string name="detail_title">Recipe</string>
+    <string name="ingredients_header">Ingredients</string>
+    <string name="instructions_header">Instructions</string>
+    <string name="save_to_favourites">Save to Favourites</string>
+    <string name="remove_from_favourites">Remove from Favourites</string>
+    <string name="action_share">Share</string>
+    <string name="saved_to_favourites">Saved to favourites</string>
+    <string name="removed_from_favourites">Removed from favourites</string>
+
+    <!-- Favourites -->
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_empty_title">No favourite recipes yet.</string>
+    <string name="favourites_empty_body">Save recipes you like and they will appear here.</string>
+    <string name="action_remove">Remove</string>
+
+    <!-- States -->
+    <string name="error_generic">Something went wrong while loading recipes.\nPlease try again.</string>
+    <string name="error_detail">We could not load this recipe right now.\nCheck your connection and try again.</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_body">Connect to the internet to load recipes.</string>
+    <string name="empty_results">No meals found.\nTry a different search or category.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open_settings">Open Settings</string>
+
+    <!-- Share -->
+    <string name="share_chooser_title">Share recipe</string>
+    <string name="share_via">Share via</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_meal_image">Meal image</string>
+    <string name="cd_category_image">Category image</string>
+</resources>
