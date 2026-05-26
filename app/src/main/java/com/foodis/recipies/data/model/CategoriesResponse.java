@@ -4,20 +4,10 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
-/**
- * Top-level JSON wrapper for {@code categories.php}. TheMealDB returns:
- *
- * <pre>
- * { "categories": [ { ... }, { ... } ] }
- * </pre>
- *
- * Retrofit + Gson parse the outer object into this wrapper, then we pull
- * the inner list out via {@link #getCategories()}.
- *
- * Why a wrapper class instead of asking Gson for a List directly?
- * Because the JSON has a named outer object. Without the wrapper, Gson
- * wouldn't know where the list lives in the response.
- */
+// wrapper for the categories.php response. the api returns:
+// { "categories": [ { ... }, { ... } ] }
+// without this wrapper class gson wouldn't know where to find the list
+// because its nested inside a named outer object.
 public class CategoriesResponse {
 
     @SerializedName("categories")

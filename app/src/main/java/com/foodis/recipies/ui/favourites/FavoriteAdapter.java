@@ -13,22 +13,13 @@ import com.foodis.recipies.R;
 import com.foodis.recipies.data.db.FavoriteRecipeEntity;
 import com.foodis.recipies.databinding.ItemFavouriteBinding;
 
-/**
- * RecyclerView adapter for the Favourites screen.
- *
- * Two differences from {@code CategoryAdapter} / {@code MealAdapter}:
- *
- *   1. The data type is {@link FavoriteRecipeEntity} (a Room entity),
- *      not an API DTO. This is what saved recipes look like when they
- *      come back out of the local database.
- *
- *   2. Each row has TWO click targets, not one: tapping the row opens
- *      the recipe, tapping the inline "Remove" icon button removes it.
- *      The {@link OnFavoriteListener} has a separate method for each.
- */
+// recyclerview adapter for the favourites screen.
+// data is FavoriteRecipeEntity (from room), not an api dto.
+// each row has two click targets: tapping the row opens the recipe,
+// tapping the remove icon deletes it from favorites.
 public class FavoriteAdapter extends ListAdapter<FavoriteRecipeEntity, FavoriteAdapter.FavoriteViewHolder> {
 
-    /** Two-method click contract for the Fragment to implement. */
+    // two-method click contract — fragment implements this
     public interface OnFavoriteListener {
         void onFavoriteClick(FavoriteRecipeEntity favorite);
         void onRemoveClick(FavoriteRecipeEntity favorite);
@@ -41,7 +32,7 @@ public class FavoriteAdapter extends ListAdapter<FavoriteRecipeEntity, FavoriteA
         this.listener = listener;
     }
 
-    /** DiffUtil: compare by mealId (primary key), then by displayed name. */
+    // compare by mealId (primary key), then by name for content changes
     private static final DiffUtil.ItemCallback<FavoriteRecipeEntity> DIFF_CALLBACK =
             new DiffUtil.ItemCallback<FavoriteRecipeEntity>() {
                 @Override
@@ -68,11 +59,7 @@ public class FavoriteAdapter extends ListAdapter<FavoriteRecipeEntity, FavoriteA
         holder.bind(getItem(position));
     }
 
-    /**
-     * One favourite cell. Two click listeners — one on the row root,
-     * one on the remove button — so the two interactions stay
-     * independent.
-     */
+    // one favourite row — two independent click listeners
     class FavoriteViewHolder extends RecyclerView.ViewHolder {
 
         private final ItemFavouriteBinding binding;
@@ -81,7 +68,7 @@ public class FavoriteAdapter extends ListAdapter<FavoriteRecipeEntity, FavoriteA
             super(binding.getRoot());
             this.binding = binding;
 
-            // Whole-row click → open the recipe.
+            // whole-row click → open recipe
             binding.getRoot().setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
@@ -89,7 +76,7 @@ public class FavoriteAdapter extends ListAdapter<FavoriteRecipeEntity, FavoriteA
                 }
             });
 
-            // Remove button → delete the favourite.
+            // remove button → delete favourite
             binding.buttonRemove.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {

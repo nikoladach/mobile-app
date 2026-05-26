@@ -2,74 +2,56 @@ package com.foodis.recipies.utils;
 
 import androidx.annotation.Nullable;
 
-/**
- * UiState is the single object every screen passes around to describe
- * "what should the UI be showing right now?". It bundles three things:
- *
- *   - a {@link Status} telling us which of the five visual states we're in,
- *   - an optional payload (the data the screen needs when status is SUCCESS),
- *   - an optional message (used when status is ERROR).
- *
- * Why an immutable holder instead of a sealed class? Java doesn't have
- * sealed classes the way Kotlin does, so we fake it: one class, an enum for
- * the variant, and static factory methods (loading(), success(), error(),
- * offline(), empty()) so callers can't accidentally build an invalid
- * combination like "SUCCESS but no data".
- *
- * @param <T> the type of data carried in the SUCCESS variant
- */
+// wrapper that describes what the ui should be showing right now: a status enum,
+// an optional data payload (only on success), and an optional error message.
+// static factory methods enforce valid combinations — you can't accidentally
+// build "success with no data" or "error with data attached".
 public class UiState<T> {
 
-    /** Every screen-state variant the UI knows how to render. */
+    // all the screen states the ui knows how to render
     public enum Status {LOADING, SUCCESS, ERROR, OFFLINE, EMPTY}
 
     private final Status status;
     @Nullable
-    private final T data;          // populated only when status == SUCCESS
+    private final T data;          // only set when status == SUCCESS
     @Nullable
-    private final String message;  // populated only when status == ERROR
+    private final String message;  // only set when status == ERROR
 
-    /** Private — callers must go through the static factories below. */
+    // private — use the static factories below
     private UiState(Status status, @Nullable T data, @Nullable String message) {
         this.status = status;
         this.data = data;
         this.message = message;
     }
 
-    // ------------------------------------------------------------------ //
-    // Factory methods: the only way to construct a UiState.              //
-    // Each one corresponds to exactly one row in the "five states" table //
-    // in EXPLANATION.md.                                                 //
-    // ------------------------------------------------------------------ //
+    // ----- factory methods — the only way to construct a UiState -----
 
-    /** "We just kicked off a request — show the spinner." */
+    // kick off a request — show the spinner
     public static <T> UiState<T> loading() {
         return new UiState<>(Status.LOADING, null, null);
     }
 
-    /** "We got the data — render it." */
+    // request done — render the data
     public static <T> UiState<T> success(T data) {
         return new UiState<>(Status.SUCCESS, data, null);
     }
 
-    /** "Something went wrong on the server side — tell the user and show Retry." */
+    // something went wrong — show error message and retry button
     public static <T> UiState<T> error(String message) {
         return new UiState<>(Status.ERROR, null, message);
     }
 
-    /** "The device has no internet — show the offline screen, don't fire the request." */
+    // no internet — show offline screen without even firing the request
     public static <T> UiState<T> offline() {
         return new UiState<>(Status.OFFLINE, null, null);
     }
 
-    /** "The request worked, but the result is empty — show a friendly 'no results' state." */
+    // request worked but returned no results — show a friendly empty state
     public static <T> UiState<T> empty() {
         return new UiState<>(Status.EMPTY, null, null);
     }
 
-    // ------------------------------------------------------------------ //
-    // Getters used by Fragments inside their render() method.            //
-    // ------------------------------------------------------------------ //
+    // ----- getters used by fragments inside their render() method -----
 
     public Status getStatus() {
         return status;

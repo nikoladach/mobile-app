@@ -27,30 +27,10 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/**
- * The "single source of truth" for everything data-related. Every
- * ViewModel asks the Repository for data and never talks to Retrofit or
- * Room directly.
- *
- * Why have this layer at all when the methods mostly just forward?
- *   - Future-proofing: if we ever cache API results in Room, the change
- *     happens here — the ViewModels don't notice.
- *   - Isolation: this is the ONLY class that imports both Retrofit and
- *     Room. The rest of the codebase stays library-agnostic.
- *   - Consistency: Retrofit callbacks happen on the main thread; Room
- *     writes need a background thread. The Repository owns the
- *     decision about which to use, so the ViewModels can't get it wrong.
- *
- * Threading recap (see EXPLANATION.md §6 for the full version):
- *   - API calls use Retrofit's async {@code .enqueue(...)}. OkHttp runs
- *     the request on a worker thread; Retrofit hops back to the main
- *     thread before firing our callback.
- *   - Room writes (insert / delete) are submitted to the
- *     {@link AppExecutors#diskIO()} ExecutorService.
- *   - Room reads return either a {@link LiveData} (Room handles
- *     threading) or a synchronous int that we manually wrap in
- *     {@code diskIO().execute(...)}.
- */
+// single source of truth for all data in the app. viewmodels talk only to this class,
+// never directly to retrofit or room. that keeps both libraries isolated in one place.
+// threading: retrofit callbacks already arrive on main thread, room writes go to diskIO
+// executor, room reactive reads return livedata and room handles threading for those.
 public class RecipeRepository {
 
     private final MealApiService api;
@@ -59,7 +39,7 @@ public class RecipeRepository {
     private final AppExecutors executors;
 
     public RecipeRepository(Context context) {
-        // All four are singletons under the hood — cheap to grab.
+        // all four are singletons under the hood — cheap to grab
         this.api = RetrofitClient.getApiService();
         AppDatabase db = AppDatabase.getInstance(context);
         this.favoriteDao = db.favoriteRecipeDao();
@@ -67,12 +47,9 @@ public class RecipeRepository {
         this.executors = AppExecutors.getInstance();
     }
 
-    // ------------------------------------------------------------------ //
-    // API calls — Retrofit. Every method returns immediately and          //
-    // delivers its result to the callback later on the main thread.      //
-    // ------------------------------------------------------------------ //
+    // ----- api calls via retrofit. returns immediately, delivers result later on main thread -----
 
-    /** Fetches the list of meal categories from {@code categories.php}. */
+    // fetch the category list from categories.php
     public void getCategories(final RepositoryCallback<List<CategoryDto>> callback) {
         api.getCategories().enqueue(new Callback<CategoriesResponse>() {
             @Override
@@ -82,40 +59,32 @@ public class RecipeRepository {
                         && response.body().getCategories() != null) {
                     callback.onSuccess(response.body().getCategories());
                 } else {
-                    // 4xx / 5xx, or unexpectedly-shaped body. We don't
-                    // distinguish — the user just gets a generic error.
+                    // 4xx / 5xx or bad body shape — user gets a generic error either way
                     callback.onError("server");
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<CategoriesResponse> call, @NonNull Throwable t) {
-                // onFailure fires on transport errors: DNS failure, no
-                // route to host, timed-out connection, etc.
+                // network error — dns failure, no route, timeout, etc.
                 callback.onError("network");
             }
         });
     }
 
-    /** Fetches meals for a category from {@code filter.php?c=...}. */
+    // fetch meals for a category from filter.php
     public void getMealsByCategory(String category, final RepositoryCallback<List<MealDto>> callback) {
         api.getMealsByCategory(category).enqueue(mealsCallback(callback));
     }
 
-    /** Fetches meals matching a name from {@code search.php?s=...}. */
+    // search meals by name from search.php
     public void searchMeals(String query, final RepositoryCallback<List<MealDto>> callback) {
         api.searchMeals(query).enqueue(mealsCallback(callback));
     }
 
-    /**
-     * Shared Retrofit callback for the two meal-list endpoints — they
-     * have the same response shape, so we don't repeat ourselves.
-     *
-     * The interesting detail: TheMealDB returns
-     * {@code { "meals": null }} when there's nothing to return. We
-     * translate that into an empty list here, so callers can treat
-     * "no results" and "request failed" as cleanly different things.
-     */
+    // shared callback for the two meal-list endpoints since they have the same response shape.
+    // important: themealdb returns { "meals": null } for empty results, not an empty list.
+    // we swap null for an empty list here so callers can distinguish "no results" from "request failed".
     private Callback<MealsResponse> mealsCallback(final RepositoryCallback<List<MealDto>> callback) {
         return new Callback<MealsResponse>() {
             @Override
@@ -136,7 +105,7 @@ public class RecipeRepository {
         };
     }
 
-    /** Fetches full recipe details from {@code lookup.php?i=...}. */
+    // fetch full recipe details from lookup.php
     public void getMealDetails(String mealId, final RepositoryCallback<MealDetailsDto> callback) {
         api.getMealDetails(mealId).enqueue(new Callback<MealDetailsResponse>() {
             @Override
@@ -145,12 +114,10 @@ public class RecipeRepository {
                 if (response.isSuccessful() && response.body() != null
                         && response.body().getMeals() != null
                         && !response.body().getMeals().isEmpty()) {
-                    // lookup.php always returns a single-element list when
-                    // the id is valid — index 0 is the meal we asked for.
+                    // lookup.php always returns single-item list for a valid id — index 0 is our meal
                     callback.onSuccess(response.body().getMeals().get(0));
                 } else {
-                    // Either the meal id doesn't exist, or the body was
-                    // unexpectedly empty/null. Same outcome either way.
+                    // either bad id or empty body — same outcome either way
                     callback.onError("notfound");
                 }
             }
@@ -162,42 +129,25 @@ public class RecipeRepository {
         });
     }
 
-    // ------------------------------------------------------------------ //
-    // Room — all writes go through the ExecutorService. Reads either     //
-    // return LiveData (Room handles threading) or are wrapped manually.  //
-    // ------------------------------------------------------------------ //
+    //  room — writes go through executor, reads return livedata or are wrapped manually
 
-    /**
-     * Reactive favourites list for the Favourites screen. Room runs the
-     * query off the main thread and pushes updates whenever any insert
-     * or delete touches the {@code favorite_recipes} table.
-     */
+    // reactive favourite list — room updates this whenever anything changes in the table
     public LiveData<List<FavoriteRecipeEntity>> getFavorites() {
         return favoriteDao.getAllFavorites();
     }
 
-    /** Submits an INSERT to the background ExecutorService. */
+    // submit insert to background thread
     public void insertFavorite(final FavoriteRecipeEntity recipe) {
         executors.diskIO().execute(() -> favoriteDao.insert(recipe));
     }
 
-    /** Submits a DELETE BY ID to the background ExecutorService. */
+    // submit delete to background thread
     public void deleteFavoriteById(final String mealId) {
         executors.diskIO().execute(() -> favoriteDao.deleteById(mealId));
     }
 
-    /**
-     * Synchronous Room read wrapped to be async-from-the-outside.
-     *
-     * Flow:
-     *   1. Submit the {@code countById} query to {@code diskIO()}.
-     *   2. On the disk thread, run the COUNT and decide true/false.
-     *   3. Hop back to the main thread via {@code executors.mainThread(...)}
-     *      and deliver the result through the callback.
-     *
-     * This pattern is the textbook "callback-from-IO" idiom and matches
-     * what the Room lesson in {@code all_markdown_exports/} teaches.
-     */
+    // run the count query on disk thread, then hop back to main thread with the result.
+    // this is the callback-from-io pattern: disk query → result deliverd on main thread.
     public void isFavorite(final String mealId, final RepositoryCallback<Boolean> callback) {
         executors.diskIO().execute(() -> {
             final boolean exists = favoriteDao.countById(mealId) > 0;
@@ -205,42 +155,22 @@ public class RecipeRepository {
         });
     }
 
-    /**
-     * Helper that builds a lightweight {@link FavoriteRecipeEntity} from
-     * the full meal details. Lives here (rather than on the entity)
-     * because the Repository is the only class that touches both sides
-     * of this conversion.
-     */
+    // build a db entity from the full api object. lives here because the repository
+    // is the only class that touches both sides of this conversion.
     public static FavoriteRecipeEntity toFavorite(MealDetailsDto meal) {
         return new FavoriteRecipeEntity(meal.getIdMeal(), meal.getStrMeal(), meal.getStrMealThumb());
     }
 
-    // ------------------------------------------------------------------ //
-    // Planned meals — same threading rules as favourites.                 //
-    // ------------------------------------------------------------------ //
+    // ----- planned meals — same threading rules as favorites -----
 
-    /**
-     * Reactive list of every planned meal across the whole week, already
-     * sorted by day-of-week then by insertion order within a day. The
-     * Planner screen observes this directly and groups it into day
-     * sections in the adapter.
-     */
+    // reactive list of all planned meals, sorted by date then insertion order.
+    // planner screen observes this and filters it down to the selected day.
     public LiveData<List<PlannedMealEntity>> getPlannedMeals() {
         return plannedMealDao.getAllPlannedMeals();
     }
 
-    /**
-     * Adds a new planned meal occurrence.
-     *
-     * @param dateMillis midnight-UTC millis of the planned calendar
-     *                   date — produced by {@code DateUtil} or returned
-     *                   from {@code MaterialDatePicker.getSelection()}.
-     *
-     * Note we pass {@code id = 0} — Room replaces it with an
-     * auto-generated value because the entity is declared with
-     * {@code @PrimaryKey(autoGenerate = true)}. Passing 0 is the
-     * idiomatic "I don't know the id yet, you assign it" signal.
-     */
+    // adds one planned meal occurrence. pass 0 for id — room assigns it automatically
+    // because the entity uses autoGenerate = true.
     public void insertPlannedMeal(String mealId, String mealName, String mealImageUrl,
                                   long dateMillis, int servings) {
         final PlannedMealEntity entity =
@@ -248,7 +178,7 @@ public class RecipeRepository {
         executors.diskIO().execute(() -> plannedMealDao.insert(entity));
     }
 
-    /** Deletes a planned meal by its auto-generated row id. */
+    // delete a single planned meal by its row id
     public void deletePlannedMealById(final long id) {
         executors.diskIO().execute(() -> plannedMealDao.deleteById(id));
     }

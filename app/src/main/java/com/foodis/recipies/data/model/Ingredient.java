@@ -1,23 +1,13 @@
 package com.foodis.recipies.data.model;
 
-/**
- * A single ingredient row, ready for the UI to render. Pairs the
- * ingredient name with its measurement, e.g. ("Chicken", "500g").
- *
- * This is NOT a class that Gson parses from JSON. TheMealDB stores
- * ingredients as 20 separate string fields plus 20 measure fields. The
- * "unpacking" happens in {@link MealDetailsDto#getIngredients()}, which
- * walks both arrays in parallel and produces a clean list of
- * {@code Ingredient} objects (skipping any pair where the ingredient
- * name is blank).
- *
- * Both fields are {@code final} because once we've decoded the data we
- * never need to mutate it — the UI just reads it.
- */
+// one ingredient row ready for the ui — pairs a name with its measurement, e.g. "chicken" + "500g".
+// not parsed directly from json. themealdb stores ingredients as 20 separate string fields
+// so MealDetailsDto.getIngredients() builds these by zipping the two arrays and skipping empty slots.
+// fields are final because once decoded we never need to change them.
 public class Ingredient {
 
     private final String name;     // e.g. "Chicken"
-    private final String measure;  // e.g. "500g" — may be empty string, never null
+    private final String measure;  // e.g. "500g", may be empty string but never null
 
     public Ingredient(String name, String measure) {
         this.name = name;

@@ -2,15 +2,9 @@ package com.foodis.recipies.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
-/**
- * One meal category, as returned by {@code categories.php}. Each category
- * has an id, a name, a thumbnail image and a description.
- *
- * The Browse screen only renders the name + thumbnail. The description is
- * kept here for completeness (and in case a future screen wants to use
- * it) — it costs us nothing in memory because Gson would parse it
- * anyway.
- */
+// one meal category from categories.php — id, name, thumbnail and description.
+// the browse screen only shows name + thumbnail. the description field is kept here
+// because gson parses it anyway and it costs nothing to hold onto.
 public class CategoryDto {
 
     @SerializedName("idCategory")

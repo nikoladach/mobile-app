@@ -2,22 +2,9 @@ package com.foodis.recipies.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
-/**
- * The "lightweight" meal shape returned by {@code filter.php?c=...} (meals
- * in a category) and {@code search.php?s=...} (search results). These
- * endpoints only give us three fields per meal — the id, the name and the
- * thumbnail — which is exactly what a list item in a RecyclerView needs.
- *
- * When the user taps one of these, we use {@link #getIdMeal()} to fetch
- * the FULL details via {@code lookup.php?i=...} which returns a
- * {@link MealDetailsDto}.
- *
- * The {@code @SerializedName} annotation tells Gson which JSON key maps
- * to which Java field. We could rename the Java fields to e.g.
- * {@code id} / {@code name} / {@code imageUrl} — but keeping them
- * identical to the JSON keys makes it instantly obvious which API field
- * we're looking at when debugging.
- */
+// lightweight meal shape from filter.php (meals by category) and search.php.
+// these endpoints only return three fields per meal — id, name, and thumbnail.
+// when the user taps one we use the id to fetch full details via lookup.php.
 public class MealDto {
 
     @SerializedName("idMeal")

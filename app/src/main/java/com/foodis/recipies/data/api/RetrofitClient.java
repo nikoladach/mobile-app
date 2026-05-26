@@ -15,32 +15,10 @@ import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-/**
- * Builds and holds the single {@link MealApiService} the whole app uses.
- *
- * Retrofit + OkHttp aren't free to set up — Retrofit parses the interface
- * via reflection, OkHttp creates connection pools, Gson reflects over the
- * DTO classes. Doing all of that once and reusing the result is much
- * cheaper than rebuilding it per request.
- *
- * The class is {@code final} with a private constructor — it's pure
- * statics, never instantiated.
- *
- * Three things are notable about the build:
- *
- *   1. {@link HttpLoggingInterceptor} — prints each request's method/URL
- *      and the response code to logcat. Invaluable for debugging in
- *      Android Studio; we use {@code BASIC} level so we don't dump full
- *      response bodies into the log.
- *
- *   2. {@code IPV4_FIRST_DNS} — see the comment on that field. Without
- *      it, requests can hang for ~20 seconds when running on the Android
- *      emulator.
- *
- *   3. {@code GsonConverterFactory} — wires Gson up to Retrofit, so any
- *      method returning {@code Call<Foo>} gets the response body parsed
- *      into a Foo automatically.
- */
+// builds and caches the single MealApiService the whole app uses.
+// retrofit + okhttp are expensive to set up so we do it once on first use.
+// three things worth knowing: logging interceptor for debugging, ipv4-first dns
+// workaround for the emulator, and gson wired up to parse json automatically.
 public final class RetrofitClient {
 
     private static volatile MealApiService apiService;
@@ -48,18 +26,10 @@ public final class RetrofitClient {
     private RetrofitClient() {
     }
 
-    /**
-     * Custom DNS resolver: always try IPv4 addresses before IPv6.
-     *
-     * The Android emulator's user-mode network can't route IPv6, so if
-     * {@code themealdb.com} resolves to both an IPv4 and an IPv6 address
-     * and OkHttp tries the IPv6 one first, the connection hangs until it
-     * times out (~20 seconds). Sorting IPv4 to the front of the list
-     * sidesteps the issue entirely.
-     *
-     * On a physical device with real IPv6 connectivity, this still works
-     * — IPv4 just gets preferred.
-     */
+    // android emulator can't route ipv6 traffic so if okhttp tries the ipv6 address
+    // first the request hangs for ~20 seconds before timing out.
+    // this puts ipv4 addresses at the front of the list so they get tried first.
+    // still works fine on real devices — ipv4 just preferred.
     private static final Dns IPV4_FIRST_DNS = new Dns() {
         @Override
         public List<InetAddress> lookup(String hostname) throws UnknownHostException {
@@ -73,16 +43,14 @@ public final class RetrofitClient {
                     ipv6.add(address);
                 }
             }
-            // IPv4 first, then everything else as a fallback.
+            // ipv4 first, then fall back to ipv6 if nothing else works
             ipv4.addAll(ipv6);
             return ipv4.isEmpty() ? all : ipv4;
         }
     };
 
-    /**
-     * Returns the shared {@link MealApiService}. Lazy + double-checked so
-     * the heavy build only happens on first use.
-     */
+    // lazy init with double-checked locking — builds only on first call,
+    // safe if two threads hit this at the exact same time
     public static MealApiService getApiService() {
         if (apiService == null) {
             synchronized (RetrofitClient.class) {
@@ -94,20 +62,17 @@ public final class RetrofitClient {
         return apiService;
     }
 
-    /** Wire up OkHttp + Retrofit and return the API interface. */
+    // wire up okhttp with logging + our dns fix, then wrap it in retrofit
     private static MealApiService build() {
-        // BASIC logs just the request line + response line — enough to debug,
-        // not so much that the response bodies fill up logcat.
+        // basic level logs just the url and status code, not the full response body
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
 
         OkHttpClient client = new OkHttpClient.Builder()
                 .addInterceptor(logging)
                 .dns(IPV4_FIRST_DNS)
-                // 20s is generous — most TheMealDB calls finish in <1s.
-                // Picking a bounded timeout means a stuck network shows
-                // as ERROR within a reasonable time rather than hanging
-                // the spinner indefinitely.
+                // 20s is more than enough for themealdb — a stuck request shows as
+                // an error within a reasonable time instead of spinning forever
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(20, TimeUnit.SECONDS)
                 .build();
@@ -118,7 +83,7 @@ public final class RetrofitClient {
                 .addConverterFactory(GsonConverterFactory.create())
                 .build();
 
-        // Retrofit builds the actual implementation of MealApiService at runtime.
+        // retrofit generates the actual MealApiService implementation at runtime
         return retrofit.create(MealApiService.class);
     }
 }

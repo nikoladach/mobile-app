@@ -4,20 +4,9 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
-/**
- * Top-level JSON wrapper for {@code lookup.php?i={mealId}}. Even though
- * we're looking up a single meal, TheMealDB still returns:
- *
- * <pre>
- * { "meals": [ { full details object } ] }
- * </pre>
- *
- * So we parse it as a list and the Repository grabs index 0.
- *
- * The list itself can also be null if the meal id doesn't exist — the
- * Repository treats that case as "notfound" and reports an error to the
- * ViewModel.
- */
+// wrapper for lookup.php response. even for a single meal, themealdb still returns
+// { "meals": [ { ... } ] } — a list with one item. we grab index 0 in the repository.
+// the list can also be null if the id doesn't exist — repository handles that as an error.
 public class MealDetailsResponse {
 
     @SerializedName("meals")

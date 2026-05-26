@@ -7,39 +7,21 @@ import androidx.room.Query;
 
 import java.util.List;
 
-/**
- * Data Access Object for the {@code planned_meals} table.
- *
- * Three operations:
- *
- *   - {@link #insert(PlannedMealEntity)} — adds a row. No conflict
- *     strategy needed: the primary key is auto-generated, so we can't
- *     collide.
- *
- *   - {@link #deleteById(long)} — removes one planned-meal
- *     occurrence by its row id. Note we use the ROW id (not the meal
- *     id) because the same meal can appear on multiple dates.
- *
- *   - {@link #getAllPlannedMeals()} — reactive list for the Planner
- *     screen. Sorted by {@code dateMillis} so meals come back grouped
- *     by date already; within a date, by {@code id} for stable
- *     insertion order.
- */
+// dao for the planned_meals table. three operations: insert, delete by row id,
+// and a reactive query sorted by date then by insertion order within each date.
+// note: we delete by row id (not meal id) because the same meal can be planned on multiple dates.
 @Dao
 public interface PlannedMealDao {
 
-    /** Insert a planned meal. Room fills in the auto-generated id. */
+    // insert a planned meal. room fills in the auto-generated id.
     @Insert
     void insert(PlannedMealEntity meal);
 
-    /** Delete by row id. */
+    // delete a specific planned meal occurrence by its row id
     @Query("DELETE FROM planned_meals WHERE id = :id")
     void deleteById(long id);
 
-    /**
-     * Reactive query for the Planner screen. Sorted by date, then by
-     * insertion order within each date.
-     */
+    // reactive list for the planner screen, sorted by date then insertion order
     @Query("SELECT * FROM planned_meals ORDER BY dateMillis ASC, id ASC")
     LiveData<List<PlannedMealEntity>> getAllPlannedMeals();
 }

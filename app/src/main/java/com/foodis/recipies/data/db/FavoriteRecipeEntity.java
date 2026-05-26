@@ -5,50 +5,34 @@ import androidx.annotation.Nullable;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-/**
- * One saved favourite recipe — i.e. one row in the {@code favorite_recipes}
- * table.
- *
- * Room reads the {@link Entity} annotation when it generates the database
- * code, and uses {@link PrimaryKey} to set up a UNIQUE INDEX on
- * {@code mealId}. That index is what physically prevents the same recipe
- * from being saved twice — it isn't just a convention, it's enforced by
- * SQLite itself.
- *
- * Note that we deliberately store only the THREE fields a list cell needs
- * to render (id, name, image URL). The full recipe details live on
- * TheMealDB and we re-fetch them by id whenever the user opens a saved
- * favourite. That keeps the local DB small and means saved recipes stay
- * up-to-date if the source data changes.
- *
- * Why a Java class with getters/setters instead of a record? Because
- * Room's annotation processor expects a no-arg-friendly POJO with public
- * getters. Records work in newer Room versions but the verbose POJO
- * style matches what the course materials teach.
- */
+// one saved recipe — maps to one row in the favorite_recipes table.
+// we only store id, name, and image url because thats all a list item needs to render.
+// full recipe details get re-fetched from the api when user opens a saved favourite.
+// the unique index on mealId is what actually prevents saving the same recipe twice —
+// enforced by sqlite itself, not just a convention.
 @Entity(tableName = "favorite_recipes")
 public class FavoriteRecipeEntity {
 
-    /** Primary key — same value as TheMealDB's idMeal. */
+    // primary key, matches themealdb's idMeal
     @PrimaryKey
     @NonNull
     private String mealId;
 
-    /** Display name of the meal, e.g. "Teriyaki Chicken Casserole". */
+    // e.g. "Teriyaki Chicken Casserole"
     private String mealName;
 
-    /** Thumbnail URL. Nullable because not every meal in TheMealDB has one. */
+    // thumbnail url, can be null for some meals
     @Nullable
     private String mealImageUrl;
 
-    /** Room calls this constructor when it reads a row back from SQLite. */
+    // room calls this when it reads rows back from sqlite
     public FavoriteRecipeEntity(@NonNull String mealId, String mealName, @Nullable String mealImageUrl) {
         this.mealId = mealId;
         this.mealName = mealName;
         this.mealImageUrl = mealImageUrl;
     }
 
-    // ----- Getters / setters: required by Room's annotation processor. ----- //
+    // ----- getters / setters — room needs these to read and write the fields -----
 
     @NonNull
     public String getMealId() {

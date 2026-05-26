@@ -5,53 +5,36 @@ import androidx.annotation.Nullable;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-/**
- * One planned meal — i.e. one row in the {@code planned_meals} table.
- *
- * The primary key is an auto-generated {@code long}, NOT the meal id,
- * so the same recipe can be planned multiple times (e.g. "Spaghetti on
- * March 9 AND on March 16"). Using mealId as the PK would collapse
- * those into one row.
- *
- * Fields:
- *   - {@code id}           — auto-generated row id, the PK.
- *   - {@code mealId}       — TheMealDB id, used to re-open the recipe.
- *   - {@code mealName}     — display name (snapshot at the time it was
- *     planned), so the planner screen works offline.
- *   - {@code mealImageUrl} — thumbnail URL (also snapshotted).
- *   - {@code dateMillis}   — the planned calendar date as midnight-UTC
- *     epoch millis (see {@code DateUtil}). Stored as a long instead of
- *     three year/month/day ints because:
- *       • date math (add a day, sort, range queries) is trivial,
- *       • it matches what MaterialDatePicker produces, and
- *       • SQLite can index a single column more efficiently than three.
- *   - {@code servings}     — portions to cook. Always >= 1.
- */
+// one planned meal occurrence in the planned_meals table.
+// primary key is an auto-generated long (not the meal id) so the same recipe
+// can be planned for multiple dates without colliding rows.
+// dateMillis is stored as midnight utc epoch millis — makes date math easy,
+// matches what MaterialDatePicker returns, and a single column indexes better than three.
 @Entity(tableName = "planned_meals")
 public class PlannedMealEntity {
 
-    /** Auto-generated primary key — Room fills it in on insert. */
+    // auto-generated primary key, room fills this in on insert
     @PrimaryKey(autoGenerate = true)
     private long id;
 
-    /** TheMealDB meal id. Used to navigate back to the Recipe Detail screen. */
+    // themealdb meal id — used to navigate back to the recipe detail screen
     @NonNull
     private String mealId;
 
-    /** Snapshot of the meal name at the time it was added to the plan. */
+    // snapshot of the name at time it was planned, so the planner works offline
     private String mealName;
 
-    /** Snapshot of the thumbnail URL. Nullable because some meals have none. */
+    // snapshot of thumbnail url, can be null
     @Nullable
     private String mealImageUrl;
 
-    /** Midnight UTC of the planned calendar date. See {@code DateUtil}. */
+    // midnight utc of the planned date — see DateUtil
     private long dateMillis;
 
-    /** Servings/portions for this planned occurrence. Always >= 1. */
+    // how many portions, always >= 1
     private int servings;
 
-    /** Room calls this when materialising rows from SQLite. */
+    // room calls this when materialising rows from sqlite
     public PlannedMealEntity(long id, @NonNull String mealId, String mealName,
                              @Nullable String mealImageUrl, long dateMillis, int servings) {
         this.id = id;
@@ -62,7 +45,7 @@ public class PlannedMealEntity {
         this.servings = servings;
     }
 
-    // ----- Getters / setters: required by Room's annotation processor. ----- //
+    // ----- getters / setters — required by room -----
 
     public long getId() {
         return id;

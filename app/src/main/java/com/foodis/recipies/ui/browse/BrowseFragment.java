@@ -23,24 +23,10 @@ import com.foodis.recipies.utils.SettingsUtils;
 import com.foodis.recipies.utils.StateRenderer;
 import com.foodis.recipies.utils.UiState;
 
-/**
- * Browse screen — the app's home tab.
- *
- * Shows two things:
- *   1. A search bar at the top (TextInputLayout + Search button). Either
- *      tapping the button or pressing the IME's Search action submits
- *      the query.
- *   2. A scrollable list of meal categories below it. Each row uses a
- *      MaterialCardView holding the category's name and thumbnail.
- *
- * Like every Fragment in this app, this class is deliberately thin:
- *   - Inflate XML via View Binding.
- *   - Wire click listeners.
- *   - Observe the ViewModel's UiState and render it.
- *   - Hand user actions back to the ViewModel.
- *
- * It contains NO network code and NO database code.
- */
+// browse screen — the home tab.
+// shows a search bar at the top and a scrollable list of meal categories below.
+// this fragment is deliberately thin: inflate, wire clicks, observe viewmodel, render.
+// no network or database code in here.
 public class BrowseFragment extends Fragment {
 
     private FragmentBrowseBinding binding;
@@ -52,7 +38,7 @@ public class BrowseFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        // Inflate the layout via the generated binding class.
+        // inflate via view binding
         binding = FragmentBrowseBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -61,59 +47,54 @@ public class BrowseFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Get (or create) the ViewModel scoped to this Fragment.
+        // scoped to this fragment so it survives rotation
         viewModel = new ViewModelProvider(this).get(BrowseViewModel.class);
 
-        // The StateRenderer owns the LOADING / ERROR / OFFLINE / EMPTY
-        // overlay. The "content" view it should reveal on SUCCESS is the
-        // category RecyclerView.
+        // staterenderer owns the loading/error/offline/empty overlay.
+        // the content view it reveals on success is the category recyclerview.
         stateRenderer = new StateRenderer(binding.stateView, binding.recyclerCategories);
 
-        // ----- RecyclerView setup ----- //
+        // ----- recyclerview setup -----
         adapter = new CategoryAdapter(category ->
-                // Tap on a category → open the Meals screen in CATEGORY mode.
+                // tap a category → open the meals screen in category mode
                 ((MainActivity) requireActivity()).openMeals(
                         MealsViewModel.Mode.CATEGORY,
                         category.getStrCategory(),
                         category.getStrCategory()));
         binding.recyclerCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
-        binding.recyclerCategories.setHasFixedSize(true);  // small perf hint
+        binding.recyclerCategories.setHasFixedSize(true);  // small perf hint — rows don't change height
         binding.recyclerCategories.setAdapter(adapter);
 
-        // Retry button → re-fire the categories request.
+        // retry → re-request categories
         stateRenderer.setRetryListener(v -> viewModel.loadCategories());
-        // Open Settings (offline state) → take the user to Wi-Fi settings.
+        // settings → take user to wifi settings
         stateRenderer.setSettingsListener(v -> SettingsUtils.openWifiSettings(requireContext()));
 
-        // ----- Search bar setup ----- //
-        // Two equivalent triggers: button tap OR pressing the Search
-        // action on the soft keyboard.
+        // ----- search bar -----
+        // two ways to submit: button tap or pressing the search action key on the keyboard
         binding.searchButton.setOnClickListener(v -> submitSearch());
         binding.searchEditText.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 submitSearch();
-                return true;   // we handled it
+                return true;
             }
             return false;
         });
 
-        // ----- Observe ----- //
-        // getViewLifecycleOwner() (not 'this') means the observer is
-        // automatically removed when the Fragment's view is destroyed —
-        // important to avoid leaks and double-callbacks on rotation.
+        // getViewLifecycleOwner not 'this' — observer is removed when the view is destroyed,
+        // prevents leaks and duplicate callbacks after rotation
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
 
-        // Trigger the initial load (or re-load if last attempt failed).
+        // kick off the initial load (or retry if previous attempt failed)
         viewModel.loadCategoriesIfNeeded();
     }
 
-    /** Validates the search field and navigates to the Meals screen in SEARCH mode. */
+    // validate the search field and navigate to meals screen in search mode.
+    // using TextInputLayout.setError so the error shows inline under the field.
     private void submitSearch() {
         String query = binding.searchEditText.getText() == null
                 ? "" : binding.searchEditText.getText().toString().trim();
         if (TextUtils.isEmpty(query)) {
-            // TextInputLayout.setError shows a red helper line under the
-            // field — much more discoverable than a Toast.
             binding.searchInputLayout.setError(getString(R.string.search_hint));
             return;
         }
@@ -122,7 +103,7 @@ public class BrowseFragment extends Fragment {
         ((MainActivity) requireActivity()).openMeals(MealsViewModel.Mode.SEARCH, query, query);
     }
 
-    /** Programmatically dismiss the soft keyboard. */
+    // programmatically dismiss the soft keyboard
     private void hideKeyboard() {
         InputMethodManager imm = (InputMethodManager)
                 requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -131,15 +112,14 @@ public class BrowseFragment extends Fragment {
         }
     }
 
-    /** The only place that turns UiState into pixels. One case per status. */
+    // turn the current uistate into pixels — one case per status
     private void render(UiState<java.util.List<com.foodis.recipies.data.model.CategoryDto>> state) {
         switch (state.getStatus()) {
             case LOADING:
                 stateRenderer.showLoading();
                 break;
             case SUCCESS:
-                // submitList() + DiffUtil figures out exactly which rows
-                // changed and animates the diff. See CategoryAdapter.
+                // submitList + diffutil figures out which rows changed and animates the diff
                 adapter.submitList(state.getData());
                 stateRenderer.showContent();
                 break;
@@ -158,10 +138,8 @@ public class BrowseFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        // Detach the adapter so the RecyclerView doesn't hold onto views.
+        // null out adapter and binding so we don't leak views
         binding.recyclerCategories.setAdapter(null);
-        // Null out the binding — Fragment views can outlive their View
-        // briefly and we don't want to leak.
         binding = null;
     }
 }

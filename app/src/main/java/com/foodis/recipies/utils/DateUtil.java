@@ -6,40 +6,23 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/**
- * Centralised date math + formatting for the meal planner.
- *
- * The planner stores each meal as a {@code long dateMillis} — epoch
- * millis at midnight UTC of the planned calendar date. This sidesteps
- * timezone headaches: two devices in different timezones picking
- * "March 9, 2026" get the exact same {@code long}, and we can format
- * it back with a UTC formatter to display the same calendar date the
- * user originally picked.
- *
- * It also matches what {@link com.google.android.material.datepicker.MaterialDatePicker}
- * uses internally — its {@code getSelection()} already returns
- * midnight-UTC millis — so picker round-trips are exact.
- *
- * All public methods are static; the class is never instantiated.
- */
+// date math and formatting for the meal planner.
+// dates are stored as midnight-utc epoch millis. this sidesteps timezone issues:
+// two devices in different timezones picking "march 9" both get the same long value.
+// also matches what MaterialDatePicker returns internally so roundtrips are exact.
+// all methods are static — this class is never instantiated.
 public final class DateUtil {
 
-    /** Singleton UTC timezone — avoids re-creating it on every call. */
+    // reuse the same utc timezone instead of recreating it on every call
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
 
     private DateUtil() {
     }
 
-    // ------------------------------------------------------------------ //
-    // Construction                                                        //
-    // ------------------------------------------------------------------ //
+    // ----- construction -----
 
-    /**
-     * Today's date, expressed as midnight-UTC millis of the calendar
-     * date the user is in RIGHT NOW (according to their device's local
-     * timezone). This is the natural default for "open the planner to
-     * today".
-     */
+    // midnight-utc millis for whatever calendar day the user is in right now (their local timezone).
+    // default when opening the planner — shows "today" not some arbitrary date.
     public static long todayUtcMillis() {
         Calendar local = Calendar.getInstance();
         int year = local.get(Calendar.YEAR);
@@ -51,14 +34,8 @@ public final class DateUtil {
         return utc.getTimeInMillis();
     }
 
-    /**
-     * Normalises any {@code long} timestamp to midnight UTC of the
-     * date it falls on (interpreted in UTC).
-     *
-     * Use this on every value coming back from MaterialDatePicker
-     * (already-midnight, but a defensive normalisation costs nothing)
-     * and on anything else we suspect might be off-by-a-few-hours.
-     */
+    // normalise any timestamp to midnight utc of the date it falls on.
+    // run every picker result through this to guarentee all stored values are aligned to midnight.
     public static long atMidnightUtc(long millis) {
         Calendar utc = Calendar.getInstance(UTC);
         utc.setTimeInMillis(millis);
@@ -69,10 +46,7 @@ public final class DateUtil {
         return utc.getTimeInMillis();
     }
 
-    /**
-     * Adds (or subtracts, if negative) a whole number of days. Used by
-     * the planner's prev / next day arrows.
-     */
+    // add or subtract a number of days — used by the prev/next day arrows in the planner
     public static long plusDays(long millis, int days) {
         Calendar utc = Calendar.getInstance(UTC);
         utc.setTimeInMillis(millis);
@@ -80,41 +54,25 @@ public final class DateUtil {
         return utc.getTimeInMillis();
     }
 
-    // ------------------------------------------------------------------ //
-    // Formatting                                                          //
-    // ------------------------------------------------------------------ //
+    // ----- formatting -----
 
-    /**
-     * "Monday" — just the day of the week. Used as the prominent line
-     * in the planner header. Locale-aware so French users see "lundi",
-     * etc.
-     */
+    // "monday" — just the day name. locale-aware so it shows in the user's language.
     public static String formatDayName(long millis) {
         return formatWithUtc(millis, "EEEE");
     }
 
-    /**
-     * "March 9, 2026" — the supporting line under the day name in the
-     * planner header, and the toolbar subtitle in the add-meal flow.
-     */
+    // "march 9, 2026" — supporting line under the day name in the planner header
     public static String formatLongDate(long millis) {
         return formatWithUtc(millis, "MMMM d, yyyy");
     }
 
-    /**
-     * "Mon, Mar 9" — compact form used in the planner's empty-day
-     * message and as the add-meal toolbar title. Short enough to fit
-     * on narrow screens.
-     */
+    // "mon, mar 9" — compact form for toolbar titles and empty state messages
     public static String formatShortDate(long millis) {
         return formatWithUtc(millis, "EEE, MMM d");
     }
 
-    /**
-     * Internal helper: format the given millis with the given pattern,
-     * always interpreting the value as UTC so the displayed date
-     * matches what was originally picked.
-     */
+    // format with the given pattern always interpreting value as utc so the displayed
+    // date matches what was originally picked regardless of device timezone
     private static String formatWithUtc(long millis, String pattern) {
         SimpleDateFormat fmt = new SimpleDateFormat(pattern, Locale.getDefault());
         fmt.setTimeZone(UTC);

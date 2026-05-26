@@ -7,30 +7,14 @@ import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Full recipe details, returned by {@code lookup.php?i={id}}. This is the
- * richest model in the app and the one with the most awkward JSON shape.
- *
- * The basic metadata fields (id, name, image, category, area, instructions,
- * source URL, YouTube URL) are straightforward.
- *
- * Where it gets unusual is the ingredients. TheMealDB doesn't store
- * ingredients as a list — it stores them as 20 separate string fields
- * called {@code strIngredient1} through {@code strIngredient20}, plus 20
- * matching {@code strMeasure1} through {@code strMeasure20} fields. When
- * a recipe needs fewer than 20 ingredients, the unused slots are either
- * {@code null} or empty strings.
- *
- * We can't fix the API, so we deal with it here: {@link #getIngredients()}
- * walks the two arrays in parallel, skips any pair whose ingredient name
- * is blank, and returns a clean {@code List<Ingredient>} ready for the UI.
- * The Fragment never has to think about the 20-field thing.
- */
+// full recipe details from lookup.php. most fields are straightforward but the
+// ingredients are weird — themealdb uses 20 separate strIngredient1..20 fields
+// and 20 matching strMeasure fields instead of a proper list.
+// getIngredients() deals with that by zipping the two arrays and skipping empty slots
+// so the fragment never has to think about the 20-field thing.
 public class MealDetailsDto {
 
-    // ------------------------------------------------------------------ //
-    // Basic metadata fields — these match the JSON keys 1-to-1.          //
-    // ------------------------------------------------------------------ //
+    // ----- basic metadata — matches the json keys directly -----
 
     @SerializedName("idMeal")
     private String idMeal;
@@ -44,18 +28,14 @@ public class MealDetailsDto {
     private String strArea;
     @SerializedName("strInstructions")
     private String strInstructions;
-    /** Public recipe page if the original recipe was sourced from a website. */
+    // public recipe page if the recipe came from a website
     @SerializedName("strSource")
     private String strSource;
-    /** YouTube video link, if any — we don't currently render this. */
+    // youtube link if there is one — not rendered currently
     @SerializedName("strYoutube")
     private String strYoutube;
 
-    // ------------------------------------------------------------------ //
-    // The 20 ingredient names. Gson will populate every field that has a //
-    // matching JSON key; unused slots get null.                          //
-    // ------------------------------------------------------------------ //
-
+    // ingredient name fields 1-20. gson populates any that have matching json keys, the rest are null.
     @SerializedName("strIngredient1")  private String strIngredient1;
     @SerializedName("strIngredient2")  private String strIngredient2;
     @SerializedName("strIngredient3")  private String strIngredient3;
@@ -77,12 +57,7 @@ public class MealDetailsDto {
     @SerializedName("strIngredient19") private String strIngredient19;
     @SerializedName("strIngredient20") private String strIngredient20;
 
-    // ------------------------------------------------------------------ //
-    // The 20 measurement fields, paired by index with the ingredients    //
-    // above (strIngredient1 ↔ strMeasure1, strIngredient2 ↔ strMeasure2, //
-    // and so on).                                                        //
-    // ------------------------------------------------------------------ //
-
+    // measure fields 1-20, paired by index with the ingredient fields above
     @SerializedName("strMeasure1")  private String strMeasure1;
     @SerializedName("strMeasure2")  private String strMeasure2;
     @SerializedName("strMeasure3")  private String strMeasure3;
@@ -104,9 +79,7 @@ public class MealDetailsDto {
     @SerializedName("strMeasure19") private String strMeasure19;
     @SerializedName("strMeasure20") private String strMeasure20;
 
-    // ------------------------------------------------------------------ //
-    // Basic-metadata getters used by DetailFragment.                     //
-    // ------------------------------------------------------------------ //
+    // ----- getters for DetailFragment -----
 
     public String getIdMeal() {
         return idMeal;
@@ -140,22 +113,12 @@ public class MealDetailsDto {
         return strYoutube;
     }
 
-    /**
-     * Folds the 20 (ingredient, measure) field pairs into a clean
-     * {@code List<Ingredient>}.
-     *
-     * Rules:
-     *   - Skip any pair whose ingredient name is null OR blank after
-     *     trimming whitespace. That's how TheMealDB represents "unused".
-     *   - If the ingredient is present but the measure is null, store an
-     *     empty string so the UI can show the ingredient without showing
-     *     "null" next to it.
-     *
-     * @return a non-null list (possibly empty if the recipe has no ingredients).
-     */
+    // turns the 20-field pairs into a clean list. skips any pair where ingredient name is
+    // empty — thats how themealdb marks unused slots. if measure is null we store empty
+    // string so the ui doesn't show "null" next to an ingredient.
     @NonNull
     public List<Ingredient> getIngredients() {
-        // Two parallel arrays so we can loop them by index.
+        // two parallel arrays so we can loop them by index
         String[] names = {
                 strIngredient1, strIngredient2, strIngredient3, strIngredient4, strIngredient5,
                 strIngredient6, strIngredient7, strIngredient8, strIngredient9, strIngredient10,
@@ -171,11 +134,10 @@ public class MealDetailsDto {
 
         List<Ingredient> result = new ArrayList<>();
         for (int i = 0; i < names.length; i++) {
-            // Normalise null → "" then trim — saves a separate null check below.
+            // null → "" then trim, saves a seperate null check below
             String name = names[i] == null ? "" : names[i].trim();
             if (name.isEmpty()) {
-                // Empty slot — skip it. This is how TheMealDB encodes
-                // "this recipe only needs 7 ingredients, not 20".
+                // empty slot — this recipe just has fewer than 20 ingredients
                 continue;
             }
             String measure = (i < measures.length && measures[i] != null) ? measures[i].trim() : "";

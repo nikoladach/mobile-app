@@ -1,32 +1,14 @@
 package com.foodis.recipies.data.repository;
 
-/**
- * Tiny callback interface used by every async {@code RecipeRepository}
- * method.
- *
- * Why our own interface instead of Retrofit's {@code Callback<T>}?
- * Because the ViewModels shouldn't have to import any networking types.
- * If we ever swap Retrofit for something else (Volley, OkHttp directly,
- * a different library), the ViewModels don't change — they only know
- * about {@code RepositoryCallback}.
- *
- * The contract:
- *   - exactly one of {@code onSuccess} or {@code onError} is called.
- *   - the callback fires on the MAIN THREAD, so it's safe to touch
- *     LiveData and Views from inside it.
- *
- * @param <T> the type of data delivered on success
- */
+// simple callback for async repository methods. exactly one of these two methods always fires,
+// and it always fires on the main thread so its safe to touch livedata from inside it.
+// the error message is an internal code like "server", "network", "notfound" —
+// viewmodels translate it into something user-facing, we never show the raw value.
 public interface RepositoryCallback<T> {
 
-    /** Called once when the request completes successfully. */
+    // called once when the request finishes successfully
     void onSuccess(T data);
 
-    /**
-     * Called once when the request fails. The message is an internal
-     * code ("server", "network", "notfound") — the ViewModel translates
-     * it into a user-facing string. We never show this raw value to the
-     * user.
-     */
+    // called once on failure. message is an internal code, not shown to user directly.
     void onError(String message);
 }

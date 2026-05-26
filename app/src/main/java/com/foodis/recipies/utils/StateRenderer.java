@@ -4,28 +4,12 @@ import android.view.View;
 
 import com.foodis.recipies.databinding.ViewStateBinding;
 
-/**
- * StateRenderer is a small helper that toggles the shared overlay defined
- * in {@code res/layout/view_state.xml} between the four "non-success"
- * states (LOADING, ERROR, OFFLINE, EMPTY) and hides itself again on
- * SUCCESS so the real content shows through.
- *
- * Why a helper class at all?
- *   Every screen needs the same five visibility tweaks (spinner on/off,
- *   message on/off, retry button on/off, settings button on/off, content
- *   view on/off). Without a helper, every Fragment would re-implement
- *   that logic and forget at least one of the visibility toggles. With
- *   the helper, every Fragment's render() boils down to five one-line
- *   cases in a switch.
- *
- * The renderer holds two references:
- *   - {@code state}: the ViewBinding for the included view_state.xml
- *     overlay (spinner, message TextView, Retry button, Open Settings
- *     button).
- *   - {@code content}: the actual screen content (e.g. a RecyclerView or
- *     a NestedScrollView) that should be visible on SUCCESS and hidden
- *     during every other state.
- */
+// drives the loading/error/offline/empty overlay (view_state.xml) and hides it
+// on success to reveal the real content behind it.
+// without this every fragment would re-implement the same five visibility tweaks
+// and inevitably forget at least one. with it, each fragment's render() is just
+// a five-line switch.
+// holds two refs: the state overlay binding and the actual content view.
 public class StateRenderer {
 
     private final ViewStateBinding state;
@@ -36,17 +20,17 @@ public class StateRenderer {
         this.content = content;
     }
 
-    /** Sets the click listener for the Retry button shown in ERROR/OFFLINE. */
+    // retry button shown in error and offline states
     public void setRetryListener(View.OnClickListener listener) {
         state.retryButton.setOnClickListener(listener);
     }
 
-    /** Sets the click listener for the "Open Settings" button shown in OFFLINE. */
+    // "open settings" button shown only in offline state
     public void setSettingsListener(View.OnClickListener listener) {
         state.settingsButton.setOnClickListener(listener);
     }
 
-    /** LOADING: spinner visible, everything else hidden. */
+    // loading: show spinner, hide everything else
     public void showLoading() {
         state.getRoot().setVisibility(View.VISIBLE);
         state.progressIndicator.setVisibility(View.VISIBLE);
@@ -56,13 +40,13 @@ public class StateRenderer {
         content.setVisibility(View.GONE);
     }
 
-    /** SUCCESS: overlay gone, real content visible. */
+    // success: hide overlay, show real content
     public void showContent() {
         state.getRoot().setVisibility(View.GONE);
         content.setVisibility(View.VISIBLE);
     }
 
-    /** ERROR: message + Retry button, no Settings button (it's network-agnostic). */
+    // error: show message + retry button. no settings button — error is not network-specific.
     public void showError(String message) {
         state.getRoot().setVisibility(View.VISIBLE);
         state.progressIndicator.setVisibility(View.GONE);
@@ -73,7 +57,7 @@ public class StateRenderer {
         content.setVisibility(View.GONE);
     }
 
-    /** OFFLINE: message + Retry + Open Settings (so the user can fix Wi-Fi). */
+    // offline: show message + retry + settings button so user can fix their wi-fi
     public void showOffline(String message) {
         state.getRoot().setVisibility(View.VISIBLE);
         state.progressIndicator.setVisibility(View.GONE);
@@ -84,7 +68,7 @@ public class StateRenderer {
         content.setVisibility(View.GONE);
     }
 
-    /** EMPTY: message only — no Retry, because retrying won't change "no results". */
+    // empty: show message only — no retry because the server responded fine, just had no results
     public void showEmpty(String message) {
         state.getRoot().setVisibility(View.VISIBLE);
         state.progressIndicator.setVisibility(View.GONE);

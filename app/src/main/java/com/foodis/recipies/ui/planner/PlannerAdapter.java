@@ -13,19 +13,10 @@ import com.foodis.recipies.R;
 import com.foodis.recipies.data.db.PlannedMealEntity;
 import com.foodis.recipies.databinding.ItemPlannerMealBinding;
 
-/**
- * RecyclerView adapter for the Planner screen.
- *
- * Now that the planner shows one day at a time, this adapter is a
- * simple {@link ListAdapter} over {@link PlannedMealEntity} — no view
- * types, no day headers, no sealed hierarchy. The Fragment filters the
- * full list down to "meals for the currently selected day" before
- * submitting it here.
- *
- * Two interactions per row:
- *   - Tap the card → re-open the recipe in the Detail screen.
- *   - Tap the remove icon → delete that planned-meal occurrence.
- */
+// recyclerview adapter for the planner screen.
+// shows meals for a single day — the fragment filters down to the selected day before
+// submitting here, so this adapter doesn't need to know about dates at all.
+// two interactions: tap the card to open recipe, tap remove icon to delete.
 public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapter.MealViewHolder> {
 
     public interface OnPlannedMealClickListener {
@@ -46,7 +37,7 @@ public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapte
         this.removeListener = removeListener;
     }
 
-    /** Compare by row id (the primary key), then by mutable display fields. */
+    // compare by row id (primary key), then by name and servings for content changes
     private static final DiffUtil.ItemCallback<PlannedMealEntity> DIFF_CALLBACK =
             new DiffUtil.ItemCallback<PlannedMealEntity>() {
                 @Override
@@ -75,7 +66,7 @@ public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapte
         holder.bind(getItem(position));
     }
 
-    /** One planned-meal card — thumb + name + servings + remove button. */
+    // one planned meal card — thumbnail, name, servings count, remove button
     class MealViewHolder extends RecyclerView.ViewHolder {
         private final ItemPlannerMealBinding binding;
 
@@ -83,7 +74,7 @@ public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapte
             super(binding.getRoot());
             this.binding = binding;
 
-            // Whole-card tap → re-open recipe.
+            // tap card → re-open recipe
             binding.getRoot().setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
@@ -91,7 +82,7 @@ public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapte
                 }
             });
 
-            // Remove icon → delete this planned meal.
+            // tap remove → delete this planned meal
             binding.buttonRemovePlanned.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
@@ -103,8 +94,7 @@ public class PlannerAdapter extends ListAdapter<PlannedMealEntity, PlannerAdapte
         void bind(PlannedMealEntity meal) {
             binding.textPlannedMealName.setText(meal.getMealName());
 
-            // Plurals: "1 serving" vs "3 servings" — Android picks the
-            // right form for the locale automatically.
+            // plurals: "1 serving" vs "3 servings" — android picks the right form for the locale
             binding.textPlannedMealServings.setText(
                     binding.getRoot().getResources().getQuantityString(
                             R.plurals.servings_count,

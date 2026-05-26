@@ -15,20 +15,10 @@ import com.foodis.recipies.utils.UiState;
 
 import java.util.List;
 
-/**
- * ViewModel for {@link AddMealFragment} — the "browse for planning"
- * entry point.
- *
- * Shape mirrors {@code BrowseViewModel} almost exactly: it fetches the
- * meal categories from TheMealDB and exposes them as a {@link UiState}
- * for the Fragment to render. We don't share BrowseViewModel itself
- * because the planning flow needs its own state lifecycle (a separate
- * Retry button, a separate load history) — but the logic is identical.
- *
- * The Fragment also has a search bar; when the user submits a query
- * the navigation jumps to {@link AddMealMealsFragment} so the actual
- * search results don't live here.
- */
+// viewmodel for AddMealFragment — the category browser inside the planning flow.
+// almost identical to BrowseViewModel: fetches categories and exposes uistate.
+// separate from BrowseViewModel so the two flows have independent state and retry
+// history without ever interfering with each other.
 public class AddMealViewModel extends AndroidViewModel {
 
     private final RecipeRepository repository;
@@ -43,11 +33,8 @@ public class AddMealViewModel extends AndroidViewModel {
         return state;
     }
 
-    /**
-     * First-load helper. Fetches categories only if we don't already
-     * have them (or if the previous attempt failed). Lets us re-enter
-     * the screen via the back stack without redoing the request.
-     */
+    // fetch categories only if we don't already have them or the last attempt failed.
+    // lets us come back to this screen via the back stack without re-requesting.
     public void loadCategoriesIfNeeded() {
         if (state.getValue() == null
                 || state.getValue().getStatus() == UiState.Status.OFFLINE
@@ -56,7 +43,7 @@ public class AddMealViewModel extends AndroidViewModel {
         }
     }
 
-    /** Fetch (or re-fetch on Retry) the categories list. */
+    // fetch (or retry) the category list
     public void loadCategories() {
         if (!NetworkUtils.isOnline(getApplication())) {
             state.setValue(UiState.offline());

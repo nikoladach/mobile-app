@@ -15,44 +15,26 @@ import com.foodis.recipies.utils.DateUtil;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * ViewModel for the Planner screen.
- *
- * State (all as LiveData so the Fragment can observe and survive
- * rotation):
- *
- *   - {@link #selectedDateMillis} — which calendar date the user is
- *     looking at, as midnight-UTC millis (see {@link DateUtil}).
- *     Defaults to today.
- *   - {@link #allMeals}            — the FULL Room-backed list of
- *     planned meals (every date). Used to derive…
- *   - {@link #mealsForSelectedDate} — only the meals whose
- *     {@code dateMillis} matches the currently selected date. Uses a
- *     {@link MediatorLiveData} so it recomputes whenever EITHER the
- *     date changes OR Room pushes new data.
- *   - {@link #hasAnyMeals}         — true iff at least one meal is
- *     planned across any date (used for the whole-planner empty state).
- *
- * Date navigation: {@link #nextDay()} / {@link #previousDay()} just
- * add or subtract one day from the current value. {@link #setSelectedDate(long)}
- * jumps directly to whatever the user picked from
- * {@code MaterialDatePicker}, normalising to midnight-UTC defensively.
- */
+// viewmodel for the planner screen. three pieces of livedata state:
+// selectedDateMillis — which calendar date the user is viewing (defaults to today)
+// mealsForSelectedDate — derived, only the meals matching the selected date
+// hasAnyMeals — derived, is the planner completely empty across all dates
+// both derived values use MediatorLiveData so they recompute whenever either input changes.
 public class PlannerViewModel extends AndroidViewModel {
 
     private final RecipeRepository repository;
 
-    /** Midnight-UTC millis of the calendar date currently shown. */
+    // midnight-utc millis of the calendar date currently shown on screen
     private final MutableLiveData<Long> selectedDateMillis =
             new MutableLiveData<>(DateUtil.todayUtcMillis());
 
-    /** All planned meals across all dates — sorted by date, then by id. */
+    // full room-backed list, sorted by date then insertion order
     private final LiveData<List<PlannedMealEntity>> allMeals;
 
-    /** Derived: just the meals matching {@link #selectedDateMillis}. */
+    // filtered down to just the meals matching the selected date
     private final MediatorLiveData<List<PlannedMealEntity>> mealsForSelectedDate = new MediatorLiveData<>();
 
-    /** Derived: is the planner totally empty? Drives the big empty state. */
+    // true if anything is planned on any date — drives the big empty state
     private final MediatorLiveData<Boolean> hasAnyMeals = new MediatorLiveData<>();
 
     public PlannerViewModel(@NonNull Application application) {
@@ -60,16 +42,16 @@ public class PlannerViewModel extends AndroidViewModel {
         this.repository = new RecipeRepository(application);
         this.allMeals = repository.getPlannedMeals();
 
-        // Re-filter on either input change.
+        // re-filter whenever either input changes — room pushes new list or user changes date
         mealsForSelectedDate.addSource(allMeals, meals -> recomputeFilteredList());
         mealsForSelectedDate.addSource(selectedDateMillis, date -> recomputeFilteredList());
 
-        // hasAnyMeals only depends on the full list.
+        // hasAnyMeals only depends on the full list
         hasAnyMeals.addSource(allMeals, meals ->
                 hasAnyMeals.setValue(meals != null && !meals.isEmpty()));
     }
 
-    // ----- Public LiveData accessors used by the Fragment ----- //
+    // ----- public livedata accessors used by the fragment -----
 
     public LiveData<Long> getSelectedDate() {
         return selectedDateMillis;
@@ -83,14 +65,10 @@ public class PlannerViewModel extends AndroidViewModel {
         return hasAnyMeals;
     }
 
-    // ----- Date navigation ----- //
+    // ----- date navigation -----
 
-    /**
-     * Jump directly to a date — used when the user picks one out of
-     * {@link com.google.android.material.datepicker.MaterialDatePicker}.
-     * Normalises to midnight UTC defensively in case the input isn't
-     * already aligned.
-     */
+    // jump directly to a date from the MaterialDatePicker.
+    // normalise to midnight utc defensively — picker should return midnight already but just in case.
     public void setSelectedDate(long millis) {
         long normalised = DateUtil.atMidnightUtc(millis);
         Long current = selectedDateMillis.getValue();
@@ -99,33 +77,31 @@ public class PlannerViewModel extends AndroidViewModel {
         }
     }
 
-    /** Move one day forward. No wrap — calendar dates have no boundary. */
+    // move one day forward — no boundary, calendar dates are unbounded
     public void nextDay() {
         Long current = selectedDateMillis.getValue();
         long base = current == null ? DateUtil.todayUtcMillis() : current;
         selectedDateMillis.setValue(DateUtil.plusDays(base, 1));
     }
 
-    /** Move one day backward. */
+    // move one day backward
     public void previousDay() {
         Long current = selectedDateMillis.getValue();
         long base = current == null ? DateUtil.todayUtcMillis() : current;
         selectedDateMillis.setValue(DateUtil.plusDays(base, -1));
     }
 
-    // ----- Mutations ----- //
+    // ----- mutations -----
 
-    /** Delete a planned-meal occurrence by its row id. */
+    // delete a planned meal occurrence by its row id
     public void removePlannedMeal(long id) {
         repository.deletePlannedMealById(id);
     }
 
-    // ----- Private helpers ----- //
+    // ----- private helpers -----
 
-    /**
-     * Re-filters the full list against the selected date. Called
-     * whenever either input changes via {@link MediatorLiveData}.
-     */
+    // filter allMeals to just the meals matching the selected date.
+    // called via mediatorlivedata whenever either allMeals or selectedDateMillis changes.
     private void recomputeFilteredList() {
         Long date = selectedDateMillis.getValue();
         List<PlannedMealEntity> source = allMeals.getValue();

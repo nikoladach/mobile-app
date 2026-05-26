@@ -27,31 +27,12 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.util.List;
 
-/**
- * Recipe Detail screen.
- *
- * Three full-width action buttons stack at the bottom of the scroll
- * content:
- *
- *   1. <b>Save / Remove favourite</b> — filled, primary action. Text
- *      and icon flip depending on whether the recipe is already in
- *      Room's favourites table. Replaced the old floating-action-
- *      button (FAB) so the favourite control sits in line with the
- *      other actions.
- *
- *   2. <b>Add to Plan</b> — tonal. Opens
- *      {@link com.foodis.recipies.ui.planner.MultiDateDialog} so the
- *      user can pick ONE OR MORE calendar dates (any week, any month,
- *      any year) and a servings count in a single dialog. On confirm
- *      we add the recipe to the planner for every selected date.
- *
- *   3. <b>Share</b> — tonal. Fires {@code ACTION_SEND} with the recipe
- *      name + URL.
- *
- * Two LiveData streams feed the screen:
- *   - {@code state} — UiState<MealDetailsDto> for the recipe load.
- *   - {@code favorite} — boolean toggling the favourite button.
- */
+// recipe detail screen. shows meal image, name, category/area chips, instructions,
+// ingredients and three action buttons at the bottom:
+// 1. save/remove favourite — text and icon flip based on current saved state
+// 2. add to plan — opens multi-date dialog to pick one or more dates
+// 3. share — fires ACTION_SEND with the recipe name + url
+// two livedata streams feed the screen: one for the recipe load state, one for the favourite toggle.
 public class DetailFragment extends Fragment {
 
     private FragmentDetailBinding binding;
@@ -89,8 +70,7 @@ public class DetailFragment extends Fragment {
         stateRenderer.setRetryListener(v -> viewModel.load());
         stateRenderer.setSettingsListener(v -> SettingsUtils.openWifiSettings(requireContext()));
 
-        // Favourite button. We capture the current state BEFORE
-        // toggling so we know which Snackbar copy to show.
+        // capture whether it was favourited BEFORE toggling so we know which snackbar to show
         binding.buttonFavourite.setOnClickListener(v -> {
             boolean wasFavorite = Boolean.TRUE.equals(viewModel.getFavorite().getValue());
             viewModel.toggleFavorite();
@@ -108,7 +88,7 @@ public class DetailFragment extends Fragment {
         viewModel.start(mealId);
     }
 
-    /** Render the recipe-load state. SUCCESS reveals the buttons too. */
+    // render the recipe load state. revealing success also shows the action buttons.
     private void render(UiState<MealDetailsDto> state) {
         switch (state.getStatus()) {
             case LOADING:
@@ -128,7 +108,7 @@ public class DetailFragment extends Fragment {
         }
     }
 
-    /** Populate every view on the detail screen from the loaded meal. */
+    // populate all views from the loaded meal object
     private void bindMeal(MealDetailsDto meal) {
         binding.textMealName.setText(meal.getStrMeal());
         Glide.with(this)
@@ -143,7 +123,7 @@ public class DetailFragment extends Fragment {
         binding.textInstructions.setText(
                 meal.getStrInstructions() == null ? "" : meal.getStrInstructions().trim());
 
-        // Ingredients list — inflate one row per non-empty ingredient.
+        // inflate one row per ingredient — no recyclerview here, count is always small (max 20)
         binding.ingredientsContainer.removeAllViews();
         List<Ingredient> ingredients = meal.getIngredients();
         LayoutInflater inflater = LayoutInflater.from(requireContext());
@@ -165,46 +145,34 @@ public class DetailFragment extends Fragment {
         }
     }
 
-    /** Update the favourite button's label + icon when state flips. */
+    // flip the favourite button label and icon based on whether its currently saved
     private void renderFavorite(Boolean isFavorite) {
         if (Boolean.TRUE.equals(isFavorite)) {
             binding.buttonFavourite.setText(R.string.remove_from_favourites);
-            binding.buttonFavourite.setIconResource(R.drawable.ic_favourite);  // filled
+            binding.buttonFavourite.setIconResource(R.drawable.ic_favourite);  // filled heart
         } else {
             binding.buttonFavourite.setText(R.string.save_to_favourites);
-            binding.buttonFavourite.setIconResource(R.drawable.ic_favourite_border);  // outline
+            binding.buttonFavourite.setIconResource(R.drawable.ic_favourite_border);  // outline heart
         }
     }
 
-    /**
-     * Opens the shared multi-date + servings dialog. On confirm we save
-     * the recipe to the planner for every date the user picked, then
-     * Snackbar-confirm using the plural copy.
-     *
-     * We pass {@code null} as the initial date — the Detail screen has
-     * no implicit "this date" context, so the chip list starts empty
-     * and the user picks at least one date via the dialog's "+ Add
-     * date" button.
-     */
+    // open the date + servings dialog. passing null for initial date because the detail
+    // screen has no implicit "current date" — user picks fresh from scratch.
     private void showAddToPlanFlow() {
         if (viewModel.getCurrentMeal() == null) {
             return;
         }
         MultiDateDialog.show(this, /* initialDate */ null, (dates, servings) -> {
             viewModel.addToPlan(dates, servings);
-            // Plural snackbar — "Added to plan" for one date, "Added to
-            // 3 dates" for more.
+            // plural snackbar: "added to plan" for one date, "added to 3 dates" for more
             String msg = getResources().getQuantityString(
                     R.plurals.added_to_plan_count, dates.size(), dates.size());
             Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
         });
     }
 
-    /**
-     * Build and fire an ACTION_SEND share intent for the recipe. Uses
-     * {@code strSource} if available, otherwise the TheMealDB
-     * fallback URL.
-     */
+    // build and fire a share intent. uses strSource if the recipe has one,
+    // otherwise falls back to the themealdb recipe page url.
     private void shareRecipe() {
         MealDetailsDto meal = viewModel.getCurrentMeal();
         if (meal == null) {

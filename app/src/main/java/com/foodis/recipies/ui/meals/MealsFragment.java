@@ -22,19 +22,10 @@ import com.foodis.recipies.utils.UiState;
 
 import java.util.List;
 
-/**
- * Meals list screen. Displays either:
- *   - all meals in a given category, or
- *   - results from a search query.
- *
- * Layout: a 2-column grid of meal cards (each card = image + name).
- *
- * The mode/argument/title come in through the Fragment's
- * {@link android.os.Bundle arguments}, created by {@link #newInstance}.
- * That's the standard, configuration-change-safe way to pass parameters
- * to a Fragment — DO NOT pass them through a constructor, because the
- * system re-creates Fragments using their default constructor.
- */
+// meals list screen — shows either meals in a given category or search results.
+// mode/argument/title come in through bundle args (standard way to pass params to a
+// fragment — never through the constructor because the system recreates fragments
+// using the default constructor and args are preserved automatically).
 public class MealsFragment extends Fragment {
 
     private FragmentMealsBinding binding;
@@ -42,15 +33,11 @@ public class MealsFragment extends Fragment {
     private MealAdapter adapter;
     private StateRenderer stateRenderer;
 
-    /**
-     * Factory used by MainActivity to create the Fragment with the right
-     * arguments already attached.
-     */
+    // factory method — creates fragment with the right args already attached.
+    // using constants for keys so a typo fails at compile time, not silently at runtime.
     public static MealsFragment newInstance(MealsViewModel.Mode mode, String argument, String title) {
         MealsFragment fragment = new MealsFragment();
         Bundle args = new Bundle();
-        // ARG_MODE / ARG_CATEGORY / ARG_TITLE all live in Constants, so
-        // a typo on either the put-side or the get-side won't compile.
         args.putString(Constants.ARG_MODE, mode.name());
         args.putString(Constants.ARG_CATEGORY, argument);
         args.putString(Constants.ARG_TITLE, title);
@@ -70,15 +57,14 @@ public class MealsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Read the arguments passed in by newInstance(). requireArguments()
-        // throws if they're missing — but they always exist because
-        // newInstance is the only public construction path.
+        // requireArguments() throws if args are missing — safe here because
+        // newInstance is the only public way to create this fragment
         Bundle args = requireArguments();
         MealsViewModel.Mode mode = MealsViewModel.Mode.valueOf(args.getString(Constants.ARG_MODE));
         String argument = args.getString(Constants.ARG_CATEGORY);
         String title = args.getString(Constants.ARG_TITLE);
 
-        // Toolbar: title + a back arrow that just pops the back stack.
+        // toolbar back arrow pops the backstack
         binding.toolbar.setTitle(title);
         binding.toolbar.setNavigationOnClickListener(v ->
                 requireActivity().getOnBackPressedDispatcher().onBackPressed());
@@ -86,8 +72,7 @@ public class MealsFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(MealsViewModel.class);
         stateRenderer = new StateRenderer(binding.stateView, binding.recyclerMeals);
 
-        // RecyclerView with a 2-column grid layout — feels more
-        // "cookbook" than a tall single column.
+        // 2-column grid — feels more cookbook-like than a tall single column
         adapter = new MealAdapter(meal ->
                 ((MainActivity) requireActivity()).openDetail(meal.getIdMeal()));
         binding.recyclerMeals.setLayoutManager(new GridLayoutManager(requireContext(), 2));
@@ -101,7 +86,7 @@ public class MealsFragment extends Fragment {
         viewModel.start(mode, argument);
     }
 
-    /** Same shape as BrowseFragment.render() — one case per UiState status. */
+    // one case per uistate status — mirrors BrowseFragment.render()
     private void render(UiState<List<MealDto>> state) {
         switch (state.getStatus()) {
             case LOADING:

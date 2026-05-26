@@ -27,34 +27,12 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.util.List;
 
-/**
- * Second step of the "plan from Browse" flow reached via the Planner
- * "+" FAB.
- *
- * Same meal grid as {@code MealsFragment} (by category or by search),
- * but tapping a meal opens
- * {@link MultiDateDialog} with the Planner's currently-viewed date
- * pre-selected. The user can:
- *
- *   - confirm immediately to add the meal just for that date,
- *   - tap "+ Add date" to plan the same meal for additional dates,
- *   - remove the pre-selected date and replace it with something else.
- *
- * On confirm we save one planned-meal row per selected date, then call
- * {@link MainActivity#popToPlanner()} which pops the whole add-meal
- * flow off the back stack in one shot.
- *
- * Reuses {@link MealsViewModel} as the data source; each Fragment gets
- * its own ViewModel instance so there's no state leakage with the
- * regular Browse → Meals flow.
- *
- * Bundle args (set via {@link #newInstance}):
- *   - {@link Constants#ARG_DATE_MILLIS} — long, midnight-UTC. The date
- *     the user was viewing on the Planner when they tapped "+".
- *   - {@link Constants#ARG_MODE}        — "CATEGORY" or "SEARCH".
- *   - {@link Constants#ARG_CATEGORY}    — category name OR search query.
- *   - {@link Constants#ARG_TITLE}       — toolbar title.
- */
+// second step of the add-meal flow from the planner fab.
+// same meal grid as MealsFragment but tapping a meal opens the multi-date dialog
+// with the planner's current date pre-selected. on confirm it saves one row per date
+// and pops the whole add-meal flow off the backstack.
+// reuses MealsViewModel for the data — each fragment gets its own instance so
+// theres no state leakage with the regular browse → meals flow.
 public class AddMealMealsFragment extends Fragment {
 
     private FragmentAddMealMealsBinding binding;
@@ -63,7 +41,7 @@ public class AddMealMealsFragment extends Fragment {
     private StateRenderer stateRenderer;
 
     private long dateMillis;
-    /** Direct repo handle, used only for the one-shot addToPlan writes. */
+    // direct repo handle, only used here for the one-shot addtoplan writes
     private RecipeRepository repository;
 
     public static AddMealMealsFragment newInstance(long dateMillis,
@@ -119,11 +97,8 @@ public class AddMealMealsFragment extends Fragment {
         viewModel.start(mode, argument);
     }
 
-    /**
-     * Opens the shared multi-date dialog with the Planner's date
-     * pre-selected. On confirm we save one row per chosen date and
-     * pop back to the Planner.
-     */
+    // open the multi-date dialog with the planner's date pre-selected.
+    // on confirm save one row per chosen date then pop back to the planner.
     private void showAddToPlanDialog(MealDto meal) {
         MultiDateDialog.show(this, dateMillis, (dates, servings) -> {
             for (Long date : dates) {
@@ -134,8 +109,7 @@ public class AddMealMealsFragment extends Fragment {
                         date,
                         servings);
             }
-            // Snackbar anchored to the Activity root so it survives the
-            // back-stack pop that immediately follows.
+            // anchor snackbar to activity root so it survives the backstack pop that follows
             String msg = getResources().getQuantityString(
                     R.plurals.added_to_plan_count, dates.size(), dates.size());
             Snackbar.make(
@@ -145,7 +119,7 @@ public class AddMealMealsFragment extends Fragment {
         });
     }
 
-    /** Standard UiState switch. */
+    // standard uistate switch — same pattern as the other fragments
     private void render(UiState<List<MealDto>> state) {
         switch (state.getStatus()) {
             case LOADING:

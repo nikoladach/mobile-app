@@ -29,23 +29,10 @@ import com.foodis.recipies.utils.UiState;
 
 import java.util.List;
 
-/**
- * Meal-picker entry screen reached from the Planner's "+" FAB.
- *
- * Layout / behaviour are basically the same as {@code BrowseFragment}:
- *   - Toolbar with back arrow ("Add meal to {date}").
- *   - Search bar.
- *   - List of meal categories.
- *
- * The difference is in what the click handler does. Instead of pushing
- * the normal Browse → Meals → Detail chain, it pushes
- * {@link AddMealMealsFragment} which ends with a servings dialog that
- * adds the meal directly to the planner for the carried date.
- *
- * Bundle args:
- *   - {@link Constants#ARG_DATE_MILLIS} — long, the planned calendar
- *     date as midnight-UTC millis.
- */
+// meal-picker entry screen, reached from the planner's + fab.
+// basically the same layout as BrowseFragment — search bar + category list —
+// but tapping a category pushes AddMealMealsFragment instead of the normal MealsFragment.
+// the carried date arg is what ties this screen to the planner flow.
 public class AddMealFragment extends Fragment {
 
     private FragmentAddMealBinding binding;
@@ -53,7 +40,7 @@ public class AddMealFragment extends Fragment {
     private CategoryAdapter adapter;
     private StateRenderer stateRenderer;
 
-    /** The date the picked meal will land on. */
+    // the date the picked meal will be added to
     private long dateMillis;
 
     public static AddMealFragment newInstance(long dateMillis) {
@@ -79,8 +66,7 @@ public class AddMealFragment extends Fragment {
         dateMillis = requireArguments().getLong(
                 Constants.ARG_DATE_MILLIS, DateUtil.todayUtcMillis());
 
-        // Toolbar title shows the destination date, e.g.
-        // "Add meal to Mon, Mar 9".
+        // toolbar title shows which date we're adding to, e.g. "Add meal to Mon, Mar 9"
         binding.toolbar.setTitle(getString(
                 R.string.add_meal_title, DateUtil.formatShortDate(dateMillis)));
         binding.toolbar.setNavigationOnClickListener(v ->
@@ -115,7 +101,7 @@ public class AddMealFragment extends Fragment {
         viewModel.loadCategoriesIfNeeded();
     }
 
-    /** Validates the search field, then pushes the meals screen. */
+    // validate search field, then push the add-meal meals screen in search mode
     private void submitSearch() {
         String query = binding.searchEditText.getText() == null
                 ? "" : binding.searchEditText.getText().toString().trim();
@@ -140,7 +126,7 @@ public class AddMealFragment extends Fragment {
         }
     }
 
-    /** One case per UiState status — mirrors BrowseFragment.render(). */
+    // mirrors BrowseFragment.render() — one case per uistate status
     private void render(UiState<List<CategoryDto>> state) {
         switch (state.getStatus()) {
             case LOADING:

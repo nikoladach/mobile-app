@@ -16,23 +16,10 @@ import com.foodis.recipies.ui.MainActivity;
 import com.google.android.material.snackbar.Snackbar;
 import com.foodis.recipies.R;
 
-/**
- * Favourites screen — the second bottom-nav destination.
- *
- * Shows a vertical list of saved recipes from Room. Two interactions:
- *
- *   - Tap a row → open the Detail screen for that meal id.
- *   - Tap the row's "Remove" icon button → delete that favourite and
- *     show a confirmation Snackbar.
- *
- * If the list is empty, an empty-state view (heart icon + friendly
- * message) takes over the screen — required by the brief.
- *
- * This Fragment has NO StateRenderer because there are no
- * Loading/Error/Offline states to handle: Room serves the list straight
- * off disk, works without internet, and never "fails" in a way the user
- * needs to retry.
- */
+// favourites screen — second bottom nav tab.
+// shows saved recipes from room. tap a row to open, tap the remove icon to delete.
+// no staterenderer needed here because room serves data straight off disk —
+// no loading/error/offline states to handle, it never fails in a way the user can retry.
 public class FavouritesFragment extends Fragment {
 
     private FragmentFavouritesBinding binding;
@@ -53,22 +40,18 @@ public class FavouritesFragment extends Fragment {
 
         viewModel = new ViewModelProvider(this).get(FavouritesViewModel.class);
 
-        // The adapter hands clicks back through two callbacks: one for
-        // "open this favourite", one for "remove this favourite".
+        // adapter handles both "open this recipe" and "remove this recipe"
         adapter = new FavoriteAdapter(new FavoriteAdapter.OnFavoriteListener() {
             @Override
             public void onFavoriteClick(com.foodis.recipies.data.db.FavoriteRecipeEntity favorite) {
-                // Re-fetch full details from TheMealDB by id (requires
-                // internet — DetailFragment will show Offline if not).
+                // re-fetch full details by id — detail screen shows offline state if no connection
                 ((MainActivity) requireActivity()).openDetail(favorite.getMealId());
             }
 
             @Override
             public void onRemoveClick(com.foodis.recipies.data.db.FavoriteRecipeEntity favorite) {
-                // Delete via the ViewModel → Repository → ExecutorService.
+                // delete through viewmodel → repository → executor
                 viewModel.removeFavorite(favorite.getMealId());
-                // Confirm with a Snackbar (same MD3 pattern as the
-                // Detail screen).
                 Snackbar.make(binding.getRoot(), R.string.removed_from_favourites,
                         Snackbar.LENGTH_SHORT).show();
             }
@@ -77,8 +60,7 @@ public class FavouritesFragment extends Fragment {
         binding.recyclerFavourites.setHasFixedSize(true);
         binding.recyclerFavourites.setAdapter(adapter);
 
-        // Observe the Room-backed LiveData. On any change, swap between
-        // the list and the empty-state view as appropriate.
+        // observe the room livedata. toggle between list and empty state on every change.
         viewModel.getFavorites().observe(getViewLifecycleOwner(), favorites -> {
             adapter.submitList(favorites);
             boolean empty = favorites == null || favorites.isEmpty();
